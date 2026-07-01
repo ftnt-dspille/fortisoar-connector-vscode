@@ -1,0 +1,95 @@
+{
+  "name": "hello-world",
+  "version": "1.0.1",
+  "label": "Hello World",
+  "description": "A minimal example connector for learning FortiSOAR connector structure. Returns simple greetings and messages.",
+  "publisher": "Workshop Student",
+  "icon_small_name": "small_icon.png",
+  "icon_large_name": "large_icon.png",
+  "category": "Utilities",
+  "configuration": {
+    "fields": [
+      {
+        "name": "default_greeting",
+        "title": "Default Greeting",
+        "type": "text",
+        "editable": true,
+        "visible": true,
+        "required": true,
+        "value": "Hello",
+        "tooltip": "The greeting word to use when no custom greeting is provided (e.g., Hello, Hi, Hey).",
+        "isOnChange": false,
+        "onchange": {}
+      }
+    ]
+  },
+  "operations": [
+    {
+      "operation": "say_hello",
+      "title": "Say Hello",
+      "description": "Returns a simple greeting message using the configured greeting word and a name you provide.",
+      "parameters": [
+        {
+          "title": "Name",
+          "type": "text",
+          "name": "name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "value": "World",
+          "tooltip": "The name to greet."
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "operation": "add_numbers",
+      "title": "Add Numbers",
+      "description": "Adds two numbers together and returns the result. Demonstrates how to work with numeric parameters.",
+      "parameters": [
+        {
+          "title": "Number A",
+          "type": "integer",
+          "name": "number_a",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "The first number."
+        },
+        {
+          "title": "Number B",
+          "type": "integer",
+          "name": "number_b",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "The second number."
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "operation": "reverse_text",
+      "title": "Reverse Text",
+      "description": "Reverses a string of text and returns the result. Demonstrates simple string manipulation.",
+      "parameters": [
+        {
+          "name": "input_text",
+          "title": "Input Text",
+          "type": "text",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "tooltip": "The text to reverse.",
+          "isOnChange": false,
+          "onchange": {}
+        }
+      ],
+      "enabled": true,
+      "category": "investigation"
+    }
+  ],
+  "cs_approved": false,
+  "cs_compatible": true,
+  "help_online": ""
+}

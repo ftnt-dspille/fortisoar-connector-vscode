@@ -1,0 +1,427 @@
+{
+  "name": "fortisoar-connector",
+  "displayName": "FortiSOAR Connector",
+  "description": "Develop, run, debug, and package FortiSOAR connectors from VSCode.",
+  "version": "0.0.1",
+  "publisher": "fortisoar",
+  "license": "MIT",
+  "author": {
+    "name": "Dylan Spille"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ftnt-dspille/fortisoar-connector-vscode.git"
+  },
+  "homepage": "https://github.com/ftnt-dspille/fortisoar-connector-vscode#readme",
+  "bugs": {
+    "url": "https://github.com/ftnt-dspille/fortisoar-connector-vscode/issues"
+  },
+  "engines": {
+    "vscode": "^1.85.0",
+    "node": ">=18"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "extensionDependencies": [
+    "ms-python.python",
+    "ms-python.debugpy"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "FortiSOAR Connector runs Python from imported connectors (Run / Debug / managed venv install), which requires workspace trust."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "fortisoar.newConnector",
+        "title": "FortiSOAR: New Connector",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "fortisoar.installSample",
+        "title": "FortiSOAR: Install Sample Connector"
+      },
+      {
+        "command": "fortisoar.importFromFolder",
+        "title": "FortiSOAR: Import Connector from Folder"
+      },
+      {
+        "command": "fortisoar.importFromTarball",
+        "title": "FortiSOAR: Import Connector (from tgz)",
+        "icon": "$(add)"
+      },
+      {
+        "command": "fortisoar.runOperation",
+        "title": "FortiSOAR: Launch Operation"
+      },
+      {
+        "command": "fortisoar.debugOperation",
+        "title": "FortiSOAR: Debug Operation"
+      },
+      {
+        "command": "fortisoar.runLast",
+        "title": "FortiSOAR: Run Last Operation"
+      },
+      {
+        "command": "fortisoar.configureConnector",
+        "title": "FortiSOAR: Configure Connector"
+      },
+      {
+        "command": "fortisoar.exportTarball",
+        "title": "FortiSOAR: Export Connector as Tarball"
+      },
+      {
+        "command": "fortisoar.newVersion",
+        "title": "FortiSOAR: New Version"
+      },
+      {
+        "command": "fortisoar.removeConnector",
+        "title": "FortiSOAR: Remove from List"
+      },
+      {
+        "command": "fortisoar.checkHealth",
+        "title": "FortiSOAR: Check Health"
+      },
+      {
+        "command": "fortisoar.revealInOS",
+        "title": "FortiSOAR: Reveal in Finder/Explorer"
+      },
+      {
+        "command": "fortisoar.refreshTree",
+        "title": "FortiSOAR: Refresh",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "fortisoar.checkPython",
+        "title": "FortiSOAR: Check Python Setup"
+      },
+      {
+        "command": "fortisoar.resetPythonEnvironment",
+        "title": "FortiSOAR: Reset Python Environment"
+      },
+      {
+        "command": "fortisoar.initTests",
+        "title": "FortiSOAR: Scaffold Tests"
+      },
+      {
+        "command": "fortisoar.runTestsMocked",
+        "title": "FortiSOAR: Run Tests (Mocked)"
+      },
+      {
+        "command": "fortisoar.runTestsLive",
+        "title": "FortiSOAR: Run Tests (Live)"
+      },
+      {
+        "command": "fortisoar.debugTestsMocked",
+        "title": "FortiSOAR: Debug Tests (Mocked)"
+      },
+      {
+        "command": "fortisoar.debugTestsLive",
+        "title": "FortiSOAR: Debug Tests (Live)"
+      },
+      {
+        "command": "fortisoar.runOperationTests",
+        "title": "FortiSOAR: Run Tests for Operation"
+      },
+      {
+        "command": "fortisoar.addOperation",
+        "title": "FortiSOAR: Add Operation"
+      },
+      {
+        "command": "fortisoar.resetTestEnvironment",
+        "title": "FortiSOAR: Reset Test Environment"
+      },
+      {
+        "command": "fortisoar.openWalkthrough",
+        "title": "FortiSOAR: Open Walkthrough",
+        "icon": "$(book)"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "fortisoar",
+          "title": "FortiSOAR",
+          "icon": "resources/icon-activity-bar.svg"
+        }
+      ]
+    },
+    "views": {
+      "fortisoar": [
+        {
+          "id": "fortisoarConnectors",
+          "name": "Connectors"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "fortisoar.refreshTree",
+          "when": "view == fortisoarConnectors",
+          "group": "navigation"
+        },
+        {
+          "command": "fortisoar.openWalkthrough",
+          "when": "view == fortisoarConnectors",
+          "group": "navigation@0"
+        },
+        {
+          "command": "fortisoar.newConnector",
+          "when": "view == fortisoarConnectors",
+          "group": "navigation@1"
+        },
+        {
+          "command": "fortisoar.importFromTarball",
+          "when": "view == fortisoarConnectors",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "fortisoar.runOperation",
+          "when": "view == fortisoarConnectors && viewItem == operation",
+          "group": "1_run@1"
+        },
+        {
+          "command": "fortisoar.configureConnector",
+          "when": "view == fortisoarConnectors && viewItem == connector",
+          "group": "1_run@3"
+        },
+        {
+          "command": "fortisoar.checkHealth",
+          "when": "view == fortisoarConnectors && viewItem == connector",
+          "group": "1_run@4"
+        },
+        {
+          "command": "fortisoar.runTestsMocked",
+          "when": "view == fortisoarConnectors && viewItem == connector",
+          "group": "1_run@5"
+        },
+        {
+          "command": "fortisoar.runTestsLive",
+          "when": "view == fortisoarConnectors && viewItem == connector",
+          "group": "1_run@6"
+        },
+        {
+          "command": "fortisoar.debugTestsMocked",
+          "when": "view == fortisoarConnectors && viewItem == connector",
+          "group": "1_run@7"
+        },
+        {
+          "command": "fortisoar.debugTestsLive",
+          "when": "view == fortisoarConnectors && viewItem == connector",
+          "group": "1_run@8"
+        },
+        {
+          "command": "fortisoar.addOperation",
+          "when": "view == fortisoarConnectors && viewItem == connector",
+          "group": "2_build@0"
+        },
+        {
+          "command": "fortisoar.initTests",
+          "when": "view == fortisoarConnectors && viewItem == connector",
+          "group": "2_build@1"
+        },
+        {
+          "command": "fortisoar.exportTarball",
+          "when": "view == fortisoarConnectors && viewItem == connector",
+          "group": "2_build@2"
+        },
+        {
+          "command": "fortisoar.newVersion",
+          "when": "view == fortisoarConnectors && viewItem == connector",
+          "group": "2_build@3"
+        },
+        {
+          "command": "fortisoar.revealInOS",
+          "when": "view == fortisoarConnectors && viewItem == connector",
+          "group": "3_navigation@1"
+        },
+        {
+          "command": "fortisoar.removeConnector",
+          "when": "view == fortisoarConnectors && viewItem == connector",
+          "group": "9_destructive@1"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "fortisoarConnectors",
+        "contents": "You haven't opened a folder yet. The connector registry lives in `<workspace>/.fortisoar/local_data.json`, so a folder must be open before importing.\n[Open Folder](command:vscode.openFolder)\n[Open Walkthrough](command:fortisoar.openWalkthrough)",
+        "when": "workbenchState == empty && fortisoar.ready"
+      },
+      {
+        "view": "fortisoarConnectors",
+        "contents": "No connectors yet.\n\nStart from scratch, install a sample, or import an existing one.\n[New Connector](command:fortisoar.newConnector)\n[Install Sample Connector](command:fortisoar.installSample)\n[Import Connector (from tgz)](command:fortisoar.importFromTarball)\n[Import Connector from Folder](command:fortisoar.importFromFolder)\n\nNew here? [Open the walkthrough](command:fortisoar.openWalkthrough) for a step-by-step tour.",
+        "when": "workbenchState != empty && fortisoar.ready"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "getStarted",
+        "title": "Get Started with FortiSOAR Connectors",
+        "description": "Build, run, debug, and ship a FortiSOAR connector from VSCode.",
+        "steps": [
+          {
+            "id": "openFolder",
+            "title": "Open a project folder",
+            "description": "FortiSOAR tracks connectors per workspace.\n[Open Folder](command:vscode.openFolder)",
+            "media": {
+              "markdown": "resources/walkthrough/01-open-folder.md"
+            },
+            "completionEvents": [
+              "onContext:workbenchState != empty"
+            ]
+          },
+          {
+            "id": "setupPython",
+            "title": "Set up Python",
+            "description": "Verify a Python 3.9+ interpreter is available.\n[Check Python Setup](command:fortisoar.checkPython)",
+            "media": {
+              "markdown": "resources/walkthrough/02-python.md"
+            },
+            "completionEvents": [
+              "onContext:fortisoar.walkthrough.pythonReady"
+            ]
+          },
+          {
+            "id": "getConnector",
+            "title": "Get a connector",
+            "description": "Scaffold one, install a sample, or import a tgz.\n[New Connector](command:fortisoar.newConnector)\n[Install Sample](command:fortisoar.installSample)\n[Import Tarball](command:fortisoar.importFromTarball)",
+            "media": {
+              "markdown": "resources/walkthrough/03-connector.md"
+            },
+            "completionEvents": [
+              "onContext:fortisoar.walkthrough.hasConnector"
+            ]
+          },
+          {
+            "id": "configure",
+            "title": "Configure credentials",
+            "description": "Right-click your connector → Configure Connector. Password fields go to the OS keychain.",
+            "media": {
+              "markdown": "resources/walkthrough/04-configure.md"
+            },
+            "completionEvents": [
+              "onContext:fortisoar.walkthrough.hasConfigured"
+            ]
+          },
+          {
+            "id": "run",
+            "title": "Run your first operation",
+            "description": "Expand the connector, right-click an operation → Run Operation.",
+            "media": {
+              "markdown": "resources/walkthrough/05-run.md"
+            },
+            "completionEvents": [
+              "onContext:fortisoar.walkthrough.hasRun"
+            ]
+          },
+          {
+            "id": "debug",
+            "title": "Debug with breakpoints",
+            "description": "Set a breakpoint in operations.py, then Debug Operation.",
+            "media": {
+              "markdown": "resources/walkthrough/06-debug.md"
+            },
+            "completionEvents": [
+              "onContext:fortisoar.walkthrough.hasDebugged"
+            ]
+          },
+          {
+            "id": "tests",
+            "title": "Write tests",
+            "description": "Scaffold pytest-based mocked + live tests, then run them inside a per-connector venv.\n[Scaffold Tests](command:fortisoar.initTests)\n[Run Tests (Mocked)](command:fortisoar.runTestsMocked)",
+            "media": {
+              "markdown": "resources/walkthrough/07-tests.md"
+            },
+            "completionEvents": [
+              "onContext:fortisoar.walkthrough.hasTested"
+            ]
+          },
+          {
+            "id": "export",
+            "title": "Export a tarball",
+            "description": "Right-click the connector → Export Connector as Tarball.",
+            "media": {
+              "markdown": "resources/walkthrough/08-export.md"
+            },
+            "completionEvents": [
+              "onContext:fortisoar.walkthrough.hasExported"
+            ]
+          }
+        ]
+      }
+    ],
+    "jsonValidation": [
+      {
+        "fileMatch": "info.json",
+        "url": "./resources/info.schema.json"
+      }
+    ],
+    "configuration": {
+      "title": "FortiSOAR",
+      "properties": {
+        "fortisoar.pythonPath": {
+          "type": "string",
+          "default": "",
+          "description": "Override Python interpreter. Empty = use Python extension's selected interpreter, falling back to a managed venv."
+        },
+        "fortisoar.testFramework": {
+          "type": "string",
+          "enum": ["pytest", "unittest"],
+          "enumDescriptions": [
+            "pytest — uses markers (@pytest.mark.live) for the mocked/live split.",
+            "unittest — stdlib; uses separate test files (test_*_mock.py / test_*_live.py) and skipUnless(RUN_LIVE) for the live split."
+          ],
+          "default": "pytest",
+          "description": "Test framework used by Scaffold Tests, Run Tests, and the generated CI workflow."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "compile:test": "tsc -p tsconfig.test.json",
+    "watch": "tsc -w -p .",
+    "vscode:prepublish": "npm run bundle",
+    "bundle": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --target=node18 --minify",
+    "package": "npm run bundle && vsce package --no-dependencies --out fortisoar-connector.vsix",
+    "install-vsix": "code --install-extension fortisoar-connector.vsix --force",
+    "package-and-install": "npm run package && npm run install-vsix",
+    "pretest": "npm run compile && npm run compile:test",
+    "test:unit": "mocha --config .mocharc.json \"out-test/test/unit/**/*.test.js\"",
+    "test:e2e": "mocha --config .mocharc.json --timeout 180000 \"out-test/test/e2e/**/*.e2e.test.js\"",
+    "test:integration": "node out-test/test/integration/runner.js",
+    "test": "npm run test:unit && npm run test:e2e && npm run test:integration"
+  },
+  "devDependencies": {
+    "@types/chai": "^4.3.11",
+    "@types/mocha": "^10.0.6",
+    "@types/mock-require": "^2.0.3",
+    "@types/node": "^20.11.0",
+    "@types/sinon": "^21.0.1",
+    "@types/vscode": "^1.85.0",
+    "@vscode/test-electron": "^2.3.9",
+    "@vscode/vsce": "^3.9.1",
+    "chai": "^4.4.1",
+    "esbuild": "^0.28.0",
+    "glob": "^10.3.10",
+    "mocha": "^10.3.0",
+    "mock-require": "^3.0.3",
+    "sinon": "^21.1.2",
+    "typescript": "^5.4.0"
+  },
+  "dependencies": {
+    "tar": "^7.4.3"
+  }
+}

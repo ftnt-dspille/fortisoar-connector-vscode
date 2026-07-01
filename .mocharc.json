@@ -1,0 +1,6 @@
+{
+  "require": ["out-test/test/setup.js"],
+  "timeout": 20000,
+  "recursive": true,
+  "reporter": "spec"
+}

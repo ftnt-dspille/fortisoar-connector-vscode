@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Build output
+out/
+out-test/
+dist/
+*.vsix
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode-test/
+.idea/
+
+# Test artifacts
+.nyc_output/
+coverage/
+
+# Python caches that may show up under resources/sample-connectors/ if someone
+# runs the samples in-place. The .gitignore the extension auto-writes inside
+# a workspace's .fortisoar/ directory handles registry data per-workspace.
+__pycache__/
+*.pyc
+.pytest_cache/

@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 8
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - name: Package VSIX
+        run: |
+          pnpm run package
+          VERSION=$(node -p "require('./package.json').version")
+          mv fortisoar-connector.vsix "fortisoar-connector-${VERSION}.vsix"
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            "fortisoar-connector-${VERSION}.vsix" \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes
