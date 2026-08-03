@@ -35,7 +35,7 @@ function info(overrides: Partial<InfoJson> = {}): InfoJson {
   };
 }
 
-describe("tests — pure builders", () => {
+describe("tests -- pure builders", () => {
   it("pytest.ini declares the live marker", () => {
     expect(buildPytestIni()).to.match(/markers\s*=/);
     expect(buildPytestIni()).to.match(/live:/);
@@ -55,9 +55,14 @@ describe("tests — pure builders", () => {
     expect(r).not.to.match(/dotenv/);
   });
 
-  it("conftest.py inserts repo root on sys.path and exposes both fixtures", () => {
+  it("conftest.py puts the connector folder's PARENT on sys.path and exposes both fixtures", () => {
     const c = buildConftest("acme-firewall", info());
-    expect(c).to.include("sys.path.insert(0, REPO_ROOT)");
+    // The package is imported by folder name, so sys.path must hold the folder's
+    // parent. The previous version inserted tests/'s parent -- which is the
+    // connector folder itself in the default scaffold layout -- and every
+    // scaffolded test died at collection with ModuleNotFoundError.
+    expect(c).to.include("sys.path.insert(0, IMPORT_ROOT)");
+    expect(c).to.include("os.path.isdir(os.path.join(d, CONNECTOR_FOLDER))");
     expect(c).to.include("CONNECTOR_FOLDER = \"acme-firewall\"");
     expect(c).to.include("def config():");
     expect(c).to.include("def mocked_config():");
@@ -106,7 +111,7 @@ describe("tests — pure builders", () => {
   });
 });
 
-describe("tests — scaffoldTests", () => {
+describe("tests -- scaffoldTests", () => {
   let tmp: string;
   beforeEach(() => {
     tmp = makeTmpDir();
@@ -210,7 +215,7 @@ describe("tests — scaffoldTests", () => {
   });
 });
 
-describe("tests — runTestsCommand debug", () => {
+describe("tests -- runTestsCommand debug", () => {
   let tmp: string;
   beforeEach(() => {
     resetVscodeMock();
@@ -270,7 +275,7 @@ describe("tests — runTestsCommand debug", () => {
   });
 });
 
-describe("tests — findTestsDir", () => {
+describe("tests -- findTestsDir", () => {
   let tmp: string;
   beforeEach(() => {
     tmp = makeTmpDir();

@@ -16,9 +16,40 @@ jobs:
           version: 8
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - run: pnpm run compile
       - run: pnpm run compile:test
       - run: pnpm run test:unit
+
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 8
+      # @vscode/test-electron 3.1.0 requires Node >= 22.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pnpm install --frozen-lockfile
+      - name: Check the docs contract matches package.json
+        run: pnpm run contract:check
+      # A real VSCode instance needs a display, so xvfb-run wraps the whole
+      # runner -- including the VSCode download and the ms-python installs it
+      # performs before launching.
+      #
+      # The suite drives real Python: it builds the managed venv from the bundled
+      # engine wheel, and the golden-path tests call icanhazdadjoke.com. Both
+      # need network, which GitHub runners have.
+      #
+      # The workspace fixture comes from resources/sample-connectors/hello-world
+      # here; the tarball the runner prefers only exists in a dev checkout.
+      - name: Integration tests (xvfb)
+        run: xvfb-run -a pnpm run test:integration

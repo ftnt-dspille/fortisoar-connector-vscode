@@ -60,7 +60,7 @@
       },
       {
         "command": "fortisoar.runOperation",
-        "title": "FortiSOAR: Launch Operation"
+        "title": "FortiSOAR: Run Operation"
       },
       {
         "command": "fortisoar.debugOperation",
@@ -378,10 +378,13 @@
         },
         "fortisoar.testFramework": {
           "type": "string",
-          "enum": ["pytest", "unittest"],
+          "enum": [
+            "pytest",
+            "unittest"
+          ],
           "enumDescriptions": [
-            "pytest — uses markers (@pytest.mark.live) for the mocked/live split.",
-            "unittest — stdlib; uses separate test files (test_*_mock.py / test_*_live.py) and skipUnless(RUN_LIVE) for the live split."
+            "pytest -- uses markers (@pytest.mark.live) for the mocked/live split.",
+            "unittest -- stdlib; uses separate test files (test_*_mock.py / test_*_live.py) and skipUnless(RUN_LIVE) for the live split."
           ],
           "default": "pytest",
           "description": "Test framework used by Scaffold Tests, Run Tests, and the generated CI workflow."
@@ -396,13 +399,14 @@
     "vscode:prepublish": "npm run bundle",
     "bundle": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --target=node18 --minify",
     "package": "npm run bundle && vsce package --no-dependencies --out fortisoar-connector.vsix",
+    "contract": "node scripts/emit-contract.js",
+    "contract:check": "node scripts/emit-contract.js --check",
     "install-vsix": "code --install-extension fortisoar-connector.vsix --force",
     "package-and-install": "npm run package && npm run install-vsix",
-    "pretest": "npm run compile && npm run compile:test",
-    "test:unit": "mocha --config .mocharc.json \"out-test/test/unit/**/*.test.js\"",
-    "test:e2e": "mocha --config .mocharc.json --timeout 180000 \"out-test/test/e2e/**/*.e2e.test.js\"",
-    "test:integration": "node out-test/test/integration/runner.js",
-    "test": "npm run test:unit && npm run test:e2e && npm run test:integration"
+    "test:unit": "npm run compile:test && mocha --config .mocharc.json \"out-test/test/unit/**/*.test.js\"",
+    "test:e2e": "npm run compile:test && mocha --config .mocharc.json --timeout 180000 \"out-test/test/e2e/**/*.e2e.test.js\"",
+    "test:integration": "npm run bundle && npm run compile:test && node out-test/test/integration/runner.js",
+    "test": "npm run contract:check && npm run compile && npm run test:unit && npm run test:e2e && npm run test:integration"
   },
   "devDependencies": {
     "@types/chai": "^4.3.11",
@@ -411,7 +415,7 @@
     "@types/node": "^20.11.0",
     "@types/sinon": "^21.0.1",
     "@types/vscode": "^1.85.0",
-    "@vscode/test-electron": "^2.3.9",
+    "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^3.9.1",
     "chai": "^4.4.1",
     "esbuild": "^0.28.0",

@@ -26,24 +26,39 @@ function fixtureTgz(): string {
   );
 }
 
+// The tarball fixture lives in a sibling checkout that only exists on a dev
+// machine. `resources/sample-connectors/hello-world` ships in this repo and is
+// the same connector (same name, version, and say_hello/add_numbers/
+// reverse_text operations), so CI falls back to it rather than skipping the
+// whole integration suite.
+function bundledSample(): string {
+  return path.resolve(__dirname, "..", "..", "..", "resources", "sample-connectors", "hello-world");
+}
+
 function prepareWorkspace(): string {
   const ws = fs.mkdtempSync(path.join(os.tmpdir(), "fortisoar-itest-ws-"));
-  const tgz = fixtureTgz();
-  if (!fs.existsSync(tgz)) {
-    throw new Error(`fixture missing: ${tgz}`);
-  }
-  // Extract hello-world into the workspace so a real connector folder exists.
   const extractDir = path.join(ws, "hello-world");
   fs.mkdirSync(extractDir, { recursive: true });
-  tar.x({ file: tgz, cwd: extractDir, sync: true });
-  // Some tarballs nest a single top-level dir — flatten if so.
-  const entries = fs.readdirSync(extractDir);
+
+  const tgz = fixtureTgz();
   let connectorRoot = extractDir;
-  if (entries.length === 1) {
-    const inner = path.join(extractDir, entries[0]);
-    if (fs.statSync(inner).isDirectory() && fs.existsSync(path.join(inner, "info.json"))) {
-      connectorRoot = inner;
+  if (fs.existsSync(tgz)) {
+    tar.x({ file: tgz, cwd: extractDir, sync: true });
+    // Some tarballs nest a single top-level dir -- flatten if so.
+    const entries = fs.readdirSync(extractDir);
+    if (entries.length === 1) {
+      const inner = path.join(extractDir, entries[0]);
+      if (fs.statSync(inner).isDirectory() && fs.existsSync(path.join(inner, "info.json"))) {
+        connectorRoot = inner;
+      }
     }
+  } else {
+    const sample = bundledSample();
+    if (!fs.existsSync(path.join(sample, "info.json"))) {
+      throw new Error(`no fixture: neither ${tgz} nor the bundled sample at ${sample}`);
+    }
+    console.log(`fixture tarball not found -- using bundled sample at ${sample}`);
+    fs.cpSync(sample, extractDir, { recursive: true });
   }
   // Pre-seed local_data.json with the connector registered. The activated
   // extension will load this on Store.load() and the refreshTree command.
@@ -89,13 +104,22 @@ async function main(): Promise<void> {
       extensionDevelopmentPath,
       extensionTestsPath,
       launchArgs: [workspace],
-      extensionTestsEnv: { FORTISOAR_ITEST_WORKSPACE: workspace },
+      extensionTestsEnv: {
+        FORTISOAR_ITEST_WORKSPACE: workspace,
+        ...(process.env.FORTISOAR_ITEST_GREP
+          ? { FORTISOAR_ITEST_GREP: process.env.FORTISOAR_ITEST_GREP }
+          : {}),
+      },
     });
   } catch (err) {
     console.error("Integration tests failed:", err);
     process.exit(1);
   } finally {
-    if (workspace && fs.existsSync(workspace)) {
+    // FORTISOAR_ITEST_KEEP_WS keeps the scratch workspace so a failing run can
+    // be inspected (or its pytest re-run) by hand afterwards.
+    if (process.env.FORTISOAR_ITEST_KEEP_WS) {
+      console.log(`Workspace kept at: ${workspace}`);
+    } else if (workspace && fs.existsSync(workspace)) {
       fs.rmSync(workspace, { recursive: true, force: true });
     }
   }

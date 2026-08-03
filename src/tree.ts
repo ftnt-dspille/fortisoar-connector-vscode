@@ -31,11 +31,11 @@ export class PythonBannerNode extends vscode.TreeItem {
 function bannerLabel(f: PreflightFailure): string {
   switch (f.kind) {
     case "not-found":
-      return "Python not found — click to fix";
+      return "Python not found -- click to fix";
     case "too-old":
-      return `Python ${f.version} is too old — click to fix`;
+      return `Python ${f.version} is too old -- click to fix`;
     case "missing":
-      return "Configured Python interpreter is missing — click to fix";
+      return "Configured Python interpreter is missing -- click to fix";
   }
 }
 
@@ -92,7 +92,7 @@ export class OperationNode extends vscode.TreeItem {
     this.iconPath = new vscode.ThemeIcon("play");
     this.command = {
       command: "fortisoar.runOperation",
-      title: "Launch Operation",
+      title: "Run Operation",
       arguments: [{ connectorName: connector.name, operationName }],
     };
   }

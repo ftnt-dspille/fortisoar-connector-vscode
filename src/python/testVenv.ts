@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
 import { describeFsError, spawnAndCollect } from "./spawn";
-import { failureMessage, venvPython } from "./venv";
+import { failureMessage, findBundledWheel, venvPython } from "./venv";
 import { logDebug } from "../log";
 
 const TEST_VENVS_DIR = "test-venvs";
@@ -29,7 +29,7 @@ function hashFile(p: string): string {
 
 // Per-connector venvs for test runs. Live-test deps (pyfmg, vendor SDKs) are
 // heavy and connector-specific, so they get their own env keyed by a hash of
-// the connector's tests/requirements.txt — bumping the requirements forces a
+// the connector's tests/requirements.txt -- bumping the requirements forces a
 // reinstall on the next run.
 export class TestVenvManager {
   constructor(
@@ -50,15 +50,24 @@ export class TestVenvManager {
     requirementsPath: string,
     basePython: string,
     framework: "pytest" | "unittest" = "pytest",
+    connectorRequirementsPath?: string,
   ): Promise<string> {
     const venvRoot = this.root(connectorName);
     const py = venvPython(venvRoot);
     const marker = path.join(venvRoot, ".fortisoar-tests");
+    // The tests import the connector, which imports `connectors.core.connector`
+    // (the engine wheel) and whatever its own requirements.txt declares. Without
+    // both, every scaffolded test dies at collection with ModuleNotFoundError.
+    const wheel = findBundledWheel(this.context.extensionPath);
     // Framework is part of the cache key so flipping the setting (or
     // switching scaffolds) forces a clean reinstall instead of leaving
     // stale pytest deps in a venv that's now driving unittest runs.
     const reqPart = fs.existsSync(requirementsPath) ? `req:${hashFile(requirementsPath)}` : "req:none";
-    const expected = `fw:${framework}|${reqPart}`;
+    const connReqPart =
+      connectorRequirementsPath && fs.existsSync(connectorRequirementsPath)
+        ? `conn:${hashFile(connectorRequirementsPath)}`
+        : "conn:none";
+    const expected = `fw:${framework}|${reqPart}|${connReqPart}|engine:${path.basename(wheel)}`;
 
     // Marker matches AND interpreter is still on disk → cache hit.
     // (A user could have wiped the venv folder while leaving the marker; the
@@ -113,6 +122,30 @@ export class TestVenvManager {
             { onLine: log },
           );
         }
+        progress.report({ message: "installing connector engine…" });
+        const engine = await spawnAndCollect(
+          py,
+          ["-m", "pip", "install", "--disable-pip-version-check", "-q", wheel],
+          { onLine: log },
+        );
+        if (engine.code !== 0) {
+          throw new Error(failureMessage("engine wheel install (test venv)", engine.code, engine.stderr));
+        }
+
+        if (connectorRequirementsPath && fs.existsSync(connectorRequirementsPath)) {
+          progress.report({ message: "installing connector requirements…" });
+          const conn = await spawnAndCollect(
+            py,
+            ["-m", "pip", "install", "--disable-pip-version-check", "-q", "-r", connectorRequirementsPath],
+            { onLine: log },
+          );
+          if (conn.code !== 0) {
+            throw new Error(
+              failureMessage("connector requirements install (test venv)", conn.code, conn.stderr),
+            );
+          }
+        }
+
         // debugpy for "Debug Tests" launches.
         await spawnAndCollect(
           py,

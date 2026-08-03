@@ -89,6 +89,28 @@ function configFieldEntries(info: InfoJson): { realLines: string[]; mockLines: s
   return { realLines, mockLines };
 }
 
+// The connector is imported by folder name (`import_module("dad-jokes.operations")`),
+// so the folder's PARENT has to be on sys.path -- not the folder itself. tests/
+// can sit inside the connector folder (the default scaffold) or beside it (the
+// RDK-style repo layout), so resolve it by walking up to whichever ancestor
+// actually contains CONNECTOR_FOLDER instead of assuming a fixed depth.
+function importRootLines(): string[] {
+  return [
+    "def _import_root():",
+    "    d = TESTS_DIR",
+    "    for _ in range(4):",
+    "        d = os.path.dirname(d)",
+    "        if os.path.isdir(os.path.join(d, CONNECTOR_FOLDER)):",
+    "            return d",
+    "    return os.path.dirname(TESTS_DIR)",
+    "",
+    "",
+    "IMPORT_ROOT = _import_root()",
+    "if IMPORT_ROOT not in sys.path:",
+    "    sys.path.insert(0, IMPORT_ROOT)",
+  ];
+}
+
 export function buildConftest(connectorFolderName: string, info: InfoJson): string {
   const { realLines, mockLines } = configFieldEntries(info);
   const fields = info.configuration?.fields ?? [];
@@ -104,12 +126,10 @@ export function buildConftest(connectorFolderName: string, info: InfoJson): stri
     "",
     "import pytest",
     "",
-    "TESTS_DIR = os.path.dirname(__file__)",
-    "REPO_ROOT = os.path.abspath(os.path.join(TESTS_DIR, os.pardir))",
-    "if REPO_ROOT not in sys.path:",
-    "    sys.path.insert(0, REPO_ROOT)",
-    "",
+    "TESTS_DIR = os.path.dirname(os.path.abspath(__file__))",
     `CONNECTOR_FOLDER = ${JSON.stringify(connectorFolderName)}`,
+    "",
+    ...importRootLines(),
     "",
     "# The FortiSOAR extension injects saved connector config as env vars.",
     "# Field-name -> env-var key mapping:",
@@ -118,7 +138,7 @@ export function buildConftest(connectorFolderName: string, info: InfoJson): stri
     "",
     "@pytest.fixture",
     "def config():",
-    "    \"\"\"Real config — env vars injected by the extension into the test process.\"\"\"",
+    "    \"\"\"Real config -- env vars injected by the extension into the test process.\"\"\"",
     "    return {",
     ...realLines,
     "    }",
@@ -126,7 +146,7 @@ export function buildConftest(connectorFolderName: string, info: InfoJson): stri
     "",
     "@pytest.fixture",
     "def mocked_config():",
-    "    \"\"\"Stable placeholder config — used by mocked tests (no credentials needed).\"\"\"",
+    "    \"\"\"Stable placeholder config -- used by mocked tests (no credentials needed).\"\"\"",
     "    return {",
     ...mockLines,
     "    }",
@@ -134,7 +154,7 @@ export function buildConftest(connectorFolderName: string, info: InfoJson): stri
   ].join("\n");
 }
 
-// unittest counterpart of conftest.py — a plain module that bootstraps
+// unittest counterpart of conftest.py -- a plain module that bootstraps
 // sys.path and exposes plain dict helpers (no pytest fixtures).
 export function buildUnittestBootstrap(connectorFolderName: string, info: InfoJson): string {
   const { realLines, mockLines } = configFieldEntries(info);
@@ -150,12 +170,10 @@ export function buildUnittestBootstrap(connectorFolderName: string, info: InfoJs
     "import os",
     "import sys",
     "",
-    "TESTS_DIR = os.path.dirname(__file__)",
-    "REPO_ROOT = os.path.abspath(os.path.join(TESTS_DIR, os.pardir))",
-    "if REPO_ROOT not in sys.path:",
-    "    sys.path.insert(0, REPO_ROOT)",
-    "",
+    "TESTS_DIR = os.path.dirname(os.path.abspath(__file__))",
     `CONNECTOR_FOLDER = ${JSON.stringify(connectorFolderName)}`,
+    "",
+    ...importRootLines(),
     "",
     "# The FortiSOAR extension injects saved connector config as env vars.",
     "# Field-name -> env-var key mapping:",
@@ -163,14 +181,14 @@ export function buildUnittestBootstrap(connectorFolderName: string, info: InfoJs
     "",
     "",
     "def real_config():",
-    "    \"\"\"Real config — env vars injected by the extension into the test process.\"\"\"",
+    "    \"\"\"Real config -- env vars injected by the extension into the test process.\"\"\"",
     "    return {",
     ...realLines,
     "    }",
     "",
     "",
     "def mocked_config():",
-    "    \"\"\"Stable placeholder config — used by mocked tests (no credentials needed).\"\"\"",
+    "    \"\"\"Stable placeholder config -- used by mocked tests (no credentials needed).\"\"\"",
     "    return {",
     ...mockLines,
     "    }",
@@ -208,7 +226,7 @@ function mockedValue(f: InfoJsonParam): string {
 
 export function buildMockTest(connectorFolderName: string): string {
   return [
-    `"""Mocked check_health test — runs offline, no credentials needed.`,
+    `"""Mocked check_health test -- runs offline, no credentials needed.`,
     "",
     "Pattern: use the `responses` library to fake the HTTP response that",
     "check_health expects, then call the connector's check_health(config).",
@@ -237,7 +255,7 @@ export function buildMockTest(connectorFolderName: string): string {
 
 export function buildLiveTest(connectorFolderName: string): string {
   return [
-    `"""Live check_health test — hits the real service.`,
+    `"""Live check_health test -- hits the real service.`,
     "",
     "Credentials come from the FortiSOAR extension's saved config (injected as",
     "env vars automatically) or from tests/.env as a fallback. Run via",
@@ -263,7 +281,7 @@ export function buildLiveTest(connectorFolderName: string): string {
 
 export function buildUnittestMockTest(connectorFolderName: string): string {
   return [
-    `"""Mocked check_health test — runs offline, no credentials needed.`,
+    `"""Mocked check_health test -- runs offline, no credentials needed.`,
     "",
     "Pattern: use the `responses` library to fake the HTTP response that",
     "check_health expects, then call the connector's check_health(config).",
@@ -299,7 +317,7 @@ export function buildUnittestMockTest(connectorFolderName: string): string {
 
 export function buildUnittestLiveTest(connectorFolderName: string): string {
   return [
-    `"""Live check_health test — hits the real service.`,
+    `"""Live check_health test -- hits the real service.`,
     "",
     "Credentials come from the FortiSOAR extension's saved config (injected as",
     "env vars automatically) or from tests/.env as a fallback. The FortiSOAR",
@@ -344,11 +362,11 @@ export function buildTestsReadme(connectorFolderName: string, framework: TestFra
       "- **Mocked** (default, offline): right-click the connector → **Run Tests (Mocked)**",
       "- **Live** (hits the real service): configure the connector in the FortiSOAR extension first, then right-click → **Run Tests (Live)**",
       "",
-      "The extension injects your saved connector config as env vars into the test process — no credential files needed.",
+      "The extension injects your saved connector config as env vars into the test process -- no credential files needed.",
       "",
       "## Layout",
       "",
-      "- `_bootstrap.py` — adds the repo root to `sys.path` and exposes `real_config()` / `mocked_config()` helpers. `real_config()` reads the env vars injected by the extension.",
+      "- `_bootstrap.py` -- adds the repo root to `sys.path` and exposes `real_config()` / `mocked_config()` helpers. `real_config()` reads the env vars injected by the extension.",
       `- Connector package is imported via \`importlib.import_module("${connectorFolderName}.operations")\` because Python doesn't allow dashes in module names.`,
       "- Mocked vs live split is by **filename pattern** (`test_*_mock.py` vs `test_*_live.py`); live tests are also gated on `RUN_LIVE=1` via `@unittest.skipUnless`.",
       "",
@@ -362,11 +380,11 @@ export function buildTestsReadme(connectorFolderName: string, framework: TestFra
     "- **Mocked** (default, offline): right-click the connector → **Run Tests (Mocked)**",
     "- **Live** (hits the real service): configure the connector in the FortiSOAR extension first, then right-click → **Run Tests (Live)**",
     "",
-    "The extension injects your saved connector config as env vars into the test process — no credential files needed.",
+    "The extension injects your saved connector config as env vars into the test process -- no credential files needed.",
     "",
     "## Layout",
     "",
-    "- `conftest.py` — adds the repo root to `sys.path` and exposes `config` / `mocked_config` fixtures. `config` reads the env vars injected by the extension.",
+    "- `conftest.py` -- adds the repo root to `sys.path` and exposes `config` / `mocked_config` fixtures. `config` reads the env vars injected by the extension.",
     `- Connector package is imported via \`importlib.import_module("${connectorFolderName}.operations")\` because Python doesn't allow dashes in module names.`,
     "",
   ].join("\n");
@@ -598,8 +616,8 @@ export async function initTestsCommand(ctx: InitTestsContext, connectorName: str
   const framework = getConfiguredTestFramework();
   const includeCi = await vscode.window.showQuickPick(
     [
-      { label: "Yes — also add .github/workflows/tests.yml", id: "yes" as const },
-      { label: "No — just the tests/ folder", id: "no" as const },
+      { label: "Yes -- also add .github/workflows/tests.yml", id: "yes" as const },
+      { label: "No -- just the tests/ folder", id: "no" as const },
     ],
     { title: `Add a CI workflow that runs mocked ${framework} tests on push?`, ignoreFocusOut: true },
   );
@@ -716,7 +734,7 @@ export async function runTestsCommand(
   const framework = detectTestsFramework(testsDir, configured);
 
   // Live mode requires saved connector config. Credentials are injected as
-  // env vars by configAsEnv below — warn early if none are saved.
+  // env vars by configAsEnv below -- warn early if none are saved.
   if (mode === "live" && !ctx.store.getConfig(reg.name)) {
     const choice = await vscode.window.showWarningMessage(
       `FortiSOAR: ${reg.name} has no saved config. Configure the connector first so credentials are available to live tests.`,
@@ -741,9 +759,15 @@ export async function runTestsCommand(
   const requirementsPath = path.join(testsDir, "requirements.txt");
   let py: string;
   try {
-    py = await ctx.testVenv.ensureReady(reg.name, requirementsPath, basePython, framework);
+    py = await ctx.testVenv.ensureReady(
+      reg.name,
+      requirementsPath,
+      basePython,
+      framework,
+      path.join(reg.path, "requirements.txt"),
+    );
   } catch (e) {
-    await showErrorWithOutput(`FortiSOAR: test venv setup failed — ${(e as Error).message}`, ctx.output);
+    await showErrorWithOutput(`FortiSOAR: test venv setup failed -- ${(e as Error).message}`, ctx.output);
     return;
   }
 
@@ -811,7 +835,7 @@ export async function runTestsCommand(
     await ctx.walkthrough?.mark("fortisoar.walkthrough.hasTested");
     vscode.window.showInformationMessage(`FortiSOAR: ${reg.name} tests passed (${mode}).`);
   } else if (framework === "pytest" && exitCode === 5) {
-    // pytest exit 5 = no tests collected — surface as warning so the user can fix markers.
+    // pytest exit 5 = no tests collected -- surface as warning so the user can fix markers.
     vscode.window.showWarningMessage(
       `FortiSOAR: no ${mode} tests collected for ${reg.name}. Check the @pytest.mark.live markers.`,
     );

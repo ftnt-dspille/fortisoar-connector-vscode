@@ -5,6 +5,11 @@ import { glob } from "glob";
 
 export async function run(): Promise<void> {
   const mocha = new Mocha({ ui: "bdd", color: true, timeout: 60000 });
+  // Lets a single suite run in isolation -- the golden path alone takes minutes,
+  // so iterating on it shouldn't mean re-running the debug tests too.
+  if (process.env.FORTISOAR_ITEST_GREP) {
+    mocha.grep(process.env.FORTISOAR_ITEST_GREP);
+  }
   const testsRoot = __dirname;
   const files = await glob("**/*.itest.js", { cwd: testsRoot });
   for (const f of files) {

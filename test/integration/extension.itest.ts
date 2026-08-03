@@ -63,8 +63,12 @@ describe("Extension activation (integration)", function () {
 
   it("contributes the FortiSOAR Connectors tree view", async () => {
     const ext = vscode.extensions.getExtension("fortisoar.fortisoar-connector");
-    const contribs = ext?.packageJSON?.contributes?.views?.explorer ?? [];
-    const found = (contribs as Array<{ id: string }>).some((v) => v.id === "fortisoarConnectors");
+    // The view lives in its own `fortisoar` view container, not in `explorer` --
+    // scan every container so moving it between containers doesn't false-fail.
+    const views = (ext?.packageJSON?.contributes?.views ?? {}) as Record<string, Array<{ id: string }>>;
+    const found = Object.values(views).some((items) =>
+      items.some((v) => v.id === "fortisoarConnectors"),
+    );
     expect(found).to.equal(true);
   });
 });
@@ -149,8 +153,14 @@ describe("Command flows (integration)", function () {
     const outDir = fs.mkdtempSync(path.join(workspace!, "export-target-"));
     const outFile = path.join(outDir, "exported.tgz");
 
+    // The hello-world fixture ships no icon files, so validateConnectorForExport
+    // returns two `icons.*` warnings and presentExportIssues opens a QuickPick
+    // before the save dialog. Leaving it unstubbed hangs the whole test until
+    // mocha's timeout -- a real QuickPick never resolves in a headless host.
+    sandbox.stub(vscode.window, "showQuickPick").resolves(undefined as never);
+    sandbox.stub(vscode.window, "showWarningMessage").resolves("Export Anyway" as never);
     sandbox.stub(vscode.window, "showSaveDialog").resolves(vscode.Uri.file(outFile));
-    // Suppress the post-export "Reveal in Finder" prompt — it returns undefined → no-op.
+    // Suppress the post-export "Reveal in Finder" prompt -- it returns undefined → no-op.
     sandbox.stub(vscode.window, "showInformationMessage").resolves(undefined);
 
     await vscode.commands.executeCommand("fortisoar.exportTarball", {
@@ -170,7 +180,7 @@ describe("Command flows (integration)", function () {
     });
 
     const after = readLocalData();
-    // Either two entries (old + new) or upserted single — assert the new version was registered.
+    // Either two entries (old + new) or upserted single -- assert the new version was registered.
     const created = after.connectors.find((c) => c.version === "9.9.9");
     expect(created, "new version not registered in local_data").to.exist;
     expect(fs.existsSync(path.join(created!.path, "info.json"))).to.equal(true);
@@ -231,7 +241,7 @@ describe("Debug launch (integration)", function () {
       this.skip();
     }
     // Don't overwrite seededConnector if Command flows already captured the
-    // original 1.0.1 entry — by now local_data may also contain the 9.9.9
+    // original 1.0.1 entry -- by now local_data may also contain the 9.9.9
     // version that newVersion created, and connectors[0] could be that one,
     // whose generated folder name breaks the engine's module import.
     if (!seededConnector) {
@@ -248,7 +258,7 @@ describe("Debug launch (integration)", function () {
   afterEach(async () => {
     sandbox.restore();
     // Best-effort cleanup so leftover sessions don't bleed into the next test.
-    // Swallow errors — the session may already be tearing down (terminated
+    // Swallow errors -- the session may already be tearing down (terminated
     // event fired) and the stop command throws "Canceled" in that window.
     if (vscode.debug.activeDebugSession) {
       try {
@@ -261,7 +271,7 @@ describe("Debug launch (integration)", function () {
 
   // Layer 1: capture-the-config. Stubs both the webview (param collection) and
   // vscode.debug.startDebugging so the test can inspect exactly what we hand to
-  // the debug API. Catches typos in the DebugConfiguration shape — e.g. wrong
+  // the debug API. Catches typos in the DebugConfiguration shape -- e.g. wrong
   // `type`, missing `module`, mis-sliced argv. Does NOT catch problems on the
   // VSCode/debugpy side that only surface when the API is called for real.
   it("debug → builds a DebugConfiguration with the expected shape", async () => {
@@ -272,7 +282,7 @@ describe("Debug launch (integration)", function () {
     sandbox.stub(vscode.window, "showWarningMessage").resolves("Run Anyway" as never);
     const startStub = sandbox.stub(vscode.debug, "startDebugging").resolves(true);
     // Webview submission has to land after runOperation's onDidReceiveMessage
-    // hookup. setImmediate is enough — runOperation awaits it on the same tick.
+    // hookup. setImmediate is enough -- runOperation awaits it on the same tick.
     setImmediate(() => fake.fire({ type: "submit", params: { name: "World" }, debug: true }));
 
     const op = "say_hello";
@@ -302,7 +312,7 @@ describe("Debug launch (integration)", function () {
   // Stopped → Open launch.json" popup the user just hit is exactly: terminate
   // fires within ~500ms of (or before) start. This test would have caught it.
   // Caveat: still doesn't validate that breakpoints work or that the debugger
-  // can step — only that a session lifecycle starts cleanly.
+  // can step -- only that a session lifecycle starts cleanly.
   it("debug → session starts and runs (no immediate Debug Stopped)", async () => {
     const fake = fakeWebviewPanel();
     sandbox.stub(vscode.window, "createWebviewPanel").returns(fake.panel);
@@ -324,7 +334,7 @@ describe("Debug launch (integration)", function () {
         term.dispose();
         resolve();
       });
-      // Cap the wait — if neither event fires within 30s, fail loudly.
+      // Cap the wait -- if neither event fires within 30s, fail loudly.
       setTimeout(() => {
         start.dispose();
         term.dispose();
@@ -338,8 +348,8 @@ describe("Debug launch (integration)", function () {
     });
     await sessionDone;
 
-    expect(startedAt, "debug session never started — usually means debug type 'debugpy' was rejected (ms-python.debugpy missing or disabled?) or the launch config was malformed").to.be.greaterThan(0);
-    expect(terminatedTooFast, "debug session terminated within 500ms — this is the 'Debug Stopped → Open launch.json' symptom; the engine likely failed to import or the venv is broken").to.equal(false);
+    expect(startedAt, "debug session never started -- usually means debug type 'debugpy' was rejected (ms-python.debugpy missing or disabled?) or the launch config was malformed").to.be.greaterThan(0);
+    expect(terminatedTooFast, "debug session terminated within 500ms -- this is the 'Debug Stopped → Open launch.json' symptom; the engine likely failed to import or the venv is broken").to.equal(false);
   });
 
   // Layer 3: real breakpoint hit. Sets a SourceBreakpoint inside the
@@ -360,7 +370,7 @@ describe("Debug launch (integration)", function () {
     const opsPath = path.join(seededConnector!.path, "operations.py");
     expect(fs.existsSync(opsPath), `operations.py missing at ${opsPath}`).to.equal(true);
     const opsLines = fs.readFileSync(opsPath, "utf8").split("\n");
-    // Break on the `logger.debug(...)` line — `message` has already been
+    // Break on the `logger.debug(...)` line -- `message` has already been
     // assigned above, so we can evaluate it from the paused frame.
     const bpLineIdx = opsLines.findIndex((l) => l.includes('logger.debug(f"message:{message}'));
     expect(bpLineIdx, "could not locate logger.debug line in operations.py").to.be.greaterThan(-1);
@@ -426,16 +436,16 @@ describe("Debug launch (integration)", function () {
 });
 
 // ─── Coverage gaps still not exercised by integration tests ───────────────────
-// 1. Breakpoint hit / step-through — would require addBreakpoints + waiting for
+// 1. Breakpoint hit / step-through -- would require addBreakpoints + waiting for
 //    onDidChangeActiveStackItem, then continuing. Brittle in headless runners.
 // 2. The webview UI itself (Run/Debug/Cancel button clicks, password placeholder
-//    rendering, JSON validation) — covered by unit tests against the rendered
+//    rendering, JSON validation) -- covered by unit tests against the rendered
 //    HTML; we don't load it in a real browser.
-// 3. SecretStorage round-trip in the configure form — the form is webview-driven
+// 3. SecretStorage round-trip in the configure form -- the form is webview-driven
 //    and we stub the panel. Adding a "configure → save → re-open and assert
 //    placeholder" test would need fakeWebviewPanel hooks in config.ts too.
-// 4. The auto-discover prompt on workspace open — the runner pre-seeds
+// 4. The auto-discover prompt on workspace open -- the runner pre-seeds
 //    local_data.json so auto-discover sees zero candidates. Add a separate
 //    workspace fixture if you want to cover it.
-// 5. The "needs configuration" warning on the tree — TreeDataProvider state
+// 5. The "needs configuration" warning on the tree -- TreeDataProvider state
 //    isn't directly inspectable from integration tests without a public hook.

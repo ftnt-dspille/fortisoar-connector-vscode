@@ -9,7 +9,7 @@ import {
   makeConnectorDir, helloWorldTgz, writeFile,
 } from "../helpers";
 
-describe("Export — shouldExclude", () => {
+describe("Export -- shouldExclude", () => {
   it("excludes pycache, .git, build, etc.", () => {
     expect(shouldExclude("__pycache__/foo.pyc", false)).to.equal(true);
     expect(shouldExclude(".git/HEAD", false)).to.equal(true);
@@ -33,7 +33,7 @@ describe("Export — shouldExclude", () => {
   });
 });
 
-describe("Export — bump", () => {
+describe("Export -- bump", () => {
   it("increments the trailing numeric segment", () => {
     expect(bump("1.0.0")).to.equal("1.0.1");
     expect(bump("1.0.0.5")).to.equal("1.0.0.6");
@@ -43,7 +43,7 @@ describe("Export — bump", () => {
   });
 });
 
-describe("Export — collectEntries", () => {
+describe("Export -- collectEntries", () => {
   let tmp: string;
   beforeEach(() => { resetVscodeMock(); tmp = makeTmpDir(); });
   afterEach(() => rmrf(tmp));
@@ -62,7 +62,7 @@ describe("Export — collectEntries", () => {
   });
 });
 
-describe("Export — copyDir", () => {
+describe("Export -- copyDir", () => {
   let tmp: string;
   beforeEach(() => { resetVscodeMock(); tmp = makeTmpDir(); });
   afterEach(() => rmrf(tmp));
@@ -82,7 +82,7 @@ describe("Export — copyDir", () => {
   });
 });
 
-describe("Export — tgz parity vs hello-world fixture", () => {
+describe("Export -- tgz parity vs hello-world fixture", () => {
   let tmp: string;
   beforeEach(() => { resetVscodeMock(); tmp = makeTmpDir(); setWorkspaceRoot(tmp); });
   afterEach(() => rmrf(tmp));
@@ -142,13 +142,22 @@ describe("Export — tgz parity vs hello-world fixture", () => {
       },
     });
 
-    // Normalize: original tgz may have a top-level dir prefix; new tgz is flat from connectorRoot.
-    const stripPrefix = (entries: string[]): string[] => {
-      const segments = entries.map((p) => p.split("/"));
-      const allShareTop = segments.length > 0 && segments.every((s) => s.length > 1 && s[0] === segments[0][0]);
-      const stripped = allShareTop ? segments.map((s) => s.slice(1).join("/")) : entries;
-      return stripped.filter(Boolean).sort();
-    };
+    // Both archives must carry the SAME single top-level directory, named for
+    // the connector -- that is what FortiSOAR's importer requires. This test used
+    // to normalize the difference away ("new tgz is flat from connectorRoot"),
+    // which is exactly how the flat-archive bug shipped.
+    const topLevelDirs = (entries: string[]): string[] =>
+      [...new Set(entries.map((p) => p.split("/")[0]))].sort();
+    expect(topLevelDirs(newEntries), "export must have exactly one top-level dir").to.deep.equal([
+      info.name,
+    ]);
+    expect(topLevelDirs(newEntries)).to.deep.equal(topLevelDirs(originalEntries));
+
+    const stripPrefix = (entries: string[]): string[] =>
+      entries
+        .map((p) => p.split("/").slice(1).join("/"))
+        .filter(Boolean)
+        .sort();
 
     const normalizedOriginal = stripPrefix(originalEntries);
     const normalizedNew = stripPrefix(newEntries);
@@ -163,7 +172,7 @@ describe("Export — tgz parity vs hello-world fixture", () => {
   });
 });
 
-describe("Export — newVersion", () => {
+describe("Export -- newVersion", () => {
   let tmp: string;
   beforeEach(() => { resetVscodeMock(); tmp = makeTmpDir(); setWorkspaceRoot(tmp); });
   afterEach(() => rmrf(tmp));

@@ -124,14 +124,23 @@ export async function exportTarball(
     return undefined;
   }
   if (output) logStep(output, `packaging ${entries.length} file(s) → ${target.fsPath}`);
+  // FortiSOAR's importer requires exactly ONE top-level directory in the
+  // archive, named for the connector, holding info.json et al. Packing from
+  // `cwd: reg.path` produced a flat archive (info.json at the root), which the
+  // appliance rejects -- with the misleading error "Connector with same name is
+  // already active", even for a name it has never seen. Pack from the parent so
+  // every entry is prefixed with the connector folder name.
+  //
+  // validateFolderName (an export *error*) already guarantees the folder name
+  // matches info.json's name, so this prefix is the connector's own name.
   await tar.c(
     {
       gzip: true,
       file: target.fsPath,
-      cwd: reg.path,
+      cwd: path.dirname(reg.path),
       portable: true,
     },
-    entries,
+    entries.map((e) => path.join(path.basename(reg.path), e)),
   );
   if (output) {
     logResult(output, true, `wrote ${path.basename(target.fsPath)}`, Date.now() - start);
@@ -164,11 +173,11 @@ export async function presentExportIssues(issues: ExportIssue[]): Promise<boolea
       placeHolder: "Fix the errors below and try again.",
     });
     vscode.window.showErrorMessage(
-      `FortiSOAR: export blocked — ${errors} validation error${errors === 1 ? "" : "s"}. See the picker above.`,
+      `FortiSOAR: export blocked -- ${errors} validation error${errors === 1 ? "" : "s"}. See the picker above.`,
     );
     return false;
   }
-  // Warnings only — show them and ask whether to continue.
+  // Warnings only -- show them and ask whether to continue.
   await vscode.window.showQuickPick(items, {
     title: `Export warnings: ${warnings} issue${warnings === 1 ? "" : "s"} found`,
     placeHolder: "Review the warnings; choose Export Anyway to proceed.",
@@ -198,7 +207,7 @@ export async function newVersion(store: Store, connectorName?: string): Promise<
     return;
   }
   const info = JSON.parse(fs.readFileSync(infoPath, "utf8")) as InfoJson;
-  // Folder name must equal info.json's `name` — that's how the engine imports
+  // Folder name must equal info.json's `name` -- that's how the engine imports
   // the connector module. Version lives only in info.json.
   if (path.basename(reg.path) !== info.name) {
     vscode.window.showErrorMessage(

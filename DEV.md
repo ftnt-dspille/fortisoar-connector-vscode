@@ -4,7 +4,7 @@ How to build, debug, and test the FortiSOAR Connector VSCode extension.
 
 ## Prerequisites
 
-- Node 20+ and npm
+- Node 22+ and npm (`@vscode/test-electron` 3.x requires `node >=22`; CI pins 22)
 - VSCode 1.85+
 - Python 3.9+ on `PATH` (for actually running connector code; not needed for unit tests)
 
@@ -27,7 +27,7 @@ cp ../connector-pycharm-plugin-release.3.0.0/build/python-wheel/fortisoar_connec
 ## Running the extension locally
 
 1. Open this folder in VSCode.
-2. Press **F5** (Run → Start Debugging) — a launch config of "Run Extension"
+2. Press **F5** (Run → Start Debugging) -- a launch config of "Run Extension"
    loads. An Extension Development Host window opens with the extension
    sideloaded.
 3. In the new window, open a folder containing one or more connectors and use
@@ -91,7 +91,7 @@ mirrors the session's stdout/stderr into the FortiSOAR channel via a
 - **Configure → Run**: Configure form submits → `Store.setConfig(non-secrets)` + `SecretStore.set(...)` per password field → `Store.onDidChange` fires → tree calls `refreshConfigReady` → ⚠ badge clears. On Run, `loadMergedConfig` rehydrates the full config and passes it to the engine.
 - **Legacy migration**: On every activate, `migrateLegacyPasswordFields` walks every registered connector, finds password-typed fields whose values are still in `local_data.json`, moves them to SecretStorage, and strips them from the JSON. Logs to the FortiSOAR channel. Idempotent.
 - **Tree readiness**: `getChildren` is sync (VSCode requires this); the async readiness check writes into a `Set` and fires `onDidChangeTreeData` when done. Until the first refresh resolves, the tree shows a `loading~spin` placeholder so the welcome view doesn't flash.
-- **Check Health**: Special-cased operation name — engine's `execute_operation.py` knows `check_health` and calls the connector's `check_health(config)`. The engine exits 0 even on `ConnectorError`, so the command parses the captured stdout for `Traceback`/`ConnectorError`/truthy `Result:` body to decide pass/fail.
+- **Check Health**: Special-cased operation name -- engine's `execute_operation.py` knows `check_health` and calls the connector's `check_health(config)`. The engine exits 0 even on `ConnectorError`, so the command parses the captured stdout for `Traceback`/`ConnectorError`/truthy `Result:` body to decide pass/fail.
 
 ## Project layout
 
@@ -134,7 +134,7 @@ npm run test:unit
 
 Unit tests run in plain Node + Mocha. The `vscode` module is replaced with a
 mock at `test/mocks/vscode.ts` (registered via `mock-require` in
-`test/setup.ts`). Source modules are unmodified — they `import * as vscode`
+`test/setup.ts`). Source modules are unmodified -- they `import * as vscode`
 normally, and the mock satisfies that import at test time.
 
 The mock surfaces test hooks under `vscode._mocks` for queueing dialog
@@ -175,7 +175,7 @@ constructs. Asserts the engine returns the expected result for `add_numbers`
 
 Auto-skips if `python3` isn't on `PATH` or the fixture is missing.
 
-This is the gate that catches wheel/Python interop bugs no unit test can — for
+This is the gate that catches wheel/Python interop bugs no unit test can -- for
 example, the spike caught that the bundled 4.0.0.1 engine wheel had duplicate
 `.dist-info` directories and was unusable; this suite would have caught the
 same issue before any user hit it.
@@ -208,11 +208,17 @@ npm run test:integration
   `vscode.commands.executeCommand` with **sinon stubs on `vscode.window`**
   short-circuiting the modal dialogs (`showOpenDialog`, `showSaveDialog`,
   `showInputBox`, `showInformationMessage`).
+- **The docs contract** (`contract.itest.ts`) -- `docs-contract.json` is in sync
+  with `package.json` `contributes`, every contract command id is registered in
+  the live host, every menu entry resolves to a known command, every settings
+  key has a real configuration schema, the `getStarted` walkthrough ships the
+  documented eight steps in order, and no walkthrough button wears a different
+  command's label. See [The docs contract](#the-docs-contract).
 
 #### What's NOT covered (and why)
 
 - **Run / Debug operations through the UI**. `runOperation` collects parameters via a
-  webview panel — `panel.webview.postMessage` from outside the panel isn't
+  webview panel -- `panel.webview.postMessage` from outside the panel isn't
   cleanly drivable from `@vscode/test-electron`, and webview rendering itself
   runs in a sandboxed browser context the runner can't inspect. Run is
   exercised end-to-end by `test/e2e/engine.e2e.test.ts` (real venv + wheel +
@@ -237,7 +243,7 @@ it("exports a tarball", async () => {
 });
 ```
 
-Critical gotchas (learned the hard way — keep these in mind):
+Critical gotchas (learned the hard way -- keep these in mind):
 
 - **Stub before `executeCommand`.** The dialog blocks the awaited promise; if
   the stub is installed even one tick late, the test hangs until timeout.
@@ -248,10 +254,10 @@ Critical gotchas (learned the hard way — keep these in mind):
   `fortisoar.refreshTree` so `Store.load()` picks up the reset.
 - **`vscode.env` is frozen.** You can't `sinon.stub` it. Wrap any future
   `vscode.env.*` calls behind an injectable collaborator if you need to test
-  them. (`vscode.window` is fine — it's a live mutable object inside the
+  them. (`vscode.window` is fine -- it's a live mutable object inside the
   Electron test host.)
 
-Integration runs are slower (~10–30s after the first VSCode download) and
+Integration runs are slower (~10-30s after the first VSCode download) and
 require a display server (or `xvfb-run` on headless Linux).
 
 ### Running everything
@@ -262,6 +268,14 @@ npm test
 
 Compiles, runs unit tests, then integration tests.
 
+> **Note:** **This repo uses pnpm, and pnpm does not run `pre*`/`post*` scripts**
+(`enable-pre-post-scripts` defaults to false). A `pretest` hook here is silently
+skipped, so every script states its own dependencies explicitly -- `test:unit`
+runs `compile:test` itself, `test:integration` runs `bundle && compile:test`.
+Don't reintroduce `pretest`: it looks like it works under npm and quietly does
+nothing under pnpm. The symptom is stale `out-test/` output or
+`Cannot find module dist/extension.js`.
+
 ## Adding a new test
 
 ### Unit test
@@ -269,39 +283,69 @@ Compiles, runs unit tests, then integration tests.
 2. Use `helpers.ts` for tmpdir + workspace setup.
 3. For anything that calls `vscode.window.showXxx`, queue responses on
    `vscode._mocks.window.show<Xxx>.queue` *before* calling the code under test.
-4. Run `npm run test:unit` — Mocha picks up the new file via the recursive
+4. Run `npm run test:unit` -- Mocha picks up the new file via the recursive
    glob.
 
 ### Integration test
 1. Drop a `*.itest.ts` under `test/integration/`.
 2. Read the workspace path from `process.env.FORTISOAR_ITEST_WORKSPACE`. The
    runner extracts the hello-world fixture into it and pre-seeds
-   `.fortisoar/local_data.json` — the test should re-seed in `beforeEach` if
+   `.fortisoar/local_data.json` -- the test should re-seed in `beforeEach` if
    it mutates that file.
 3. Use a `sinon.createSandbox()` per test to stub `vscode.window.show*`. Stub
    *before* calling `vscode.commands.executeCommand`, restore in `afterEach`.
 4. Run `npm run test:integration`. First run downloads VSCode (~200MB) and
    `ms-python.python` (~50MB); subsequent runs reuse them.
 
+## The docs contract
+
+The connector workshop (`TEC/fsr-connector-workshop`, a Hugo site) instructs
+attendees to run commands by name -- "Command Palette → `FortiSOAR: Check Python
+Setup`", "right-click the connector → Export Connector as Tarball". Renaming a
+command here silently makes those pages wrong, and nobody finds out until a
+room full of people is stuck.
+
+`docs-contract.json` (generated, committed) is the machine-readable surface the
+docs are allowed to cite: command ids, the on-screen label each renders with,
+settings keys, view ids, and walkthrough step ids/titles.
+
+```bash
+npm run contract        # regenerate after touching `contributes`
+npm run contract:check  # fail if stale -- runs as part of `pretest`
+```
+
+The workshop repo vendors a copy and lints its markdown against it:
+
+```bash
+# in TEC/fsr-connector-workshop
+python3 scripts/lint-docs-contract.py --refresh ~/IdeaProjects/fortisoar-connector-vscode
+python3 scripts/lint-docs-contract.py --coverage
+```
+
+So the loop when you rename a command is: `npm run contract` → commit → refresh
+the vendored copy in the workshop repo → fix whatever the linter flags.
+
 ## Adding a command
 
 1. Declare it under `contributes.commands` in `package.json` (and
    `contributes.menus` → `view/item/context` if it should appear on tree
-   nodes — match an existing `viewItem == connector|operation` clause).
+   nodes -- match an existing `viewItem == connector|operation` clause).
 2. Implement it in `src/commands/`. If it touches the tree, accept either a
    `ConnectorNode`/`OperationNode` (when invoked from a context menu) or a
    `{connectorName}` / `{connectorName, operationName}` shape (when invoked
    programmatically). The `connectorNameOf` / `normalizeRunArg` helpers in
    `extension.ts` already do this normalization.
 3. Register it in `src/extension.ts` inside `activate()`.
-4. Add unit coverage in `test/unit/`. If it changes config-readiness (e.g.
+4. Run `npm run contract` and commit `docs-contract.json` -- `pretest` fails
+   otherwise. See [The docs contract](#the-docs-contract).
+5. Add unit coverage in `test/unit/`. If it changes config-readiness (e.g.
    touches `Store.setConfig` or `SecretStore.set`), call
    `tree.refreshConfigReady()` afterwards in the registration so the ⚠
    badge clears live.
 
 ### Adding a new field type / argument kind
 
-`fieldKind()` in `runForm.ts` is the single source of truth — extend it
+`fieldKind()` in `runForm.ts` is the single source of truth -- extend it
 there and add a render branch in `renderForm`. Then update `coerce()` in
 `run.ts` so the submitted value is converted to the right JS type before
 being passed to the engine. Add a `runForm.test.ts` case covering both
@@ -309,7 +353,7 @@ classification and rendering.
 
 ### Adding a new tree decoration
 
-`ConnectorTreeProvider.getChildren` is sync — any new decoration that needs
+`ConnectorTreeProvider.getChildren` is sync -- any new decoration that needs
 async data (e.g. "is reachable", "has stale config") should follow the
 `configReady` pattern: maintain a sync `Set` / `Map` populated by an async
 refresh method, fire `onDidChangeTreeData` when it updates.
@@ -325,19 +369,19 @@ The bundled wheel pins the engine version users get. To bump:
    ```
    You should see exactly one `*.dist-info/` directory. The original 4.0.0.1
    build of the engine wheel shipped with two (3.0.0.1 + 4.0.0.1) and was
-   rejected by pip — the e2e suite will catch this.
+   rejected by pip -- the e2e suite will catch this.
 3. Drop the new `.whl` into `resources/wheels/` and remove the old one.
 4. Bump the extension's `version` in `package.json`.
 5. The venv manager detects the wheel filename change via a marker file and
    force-reinstalls on next run. The marker also encodes an `INSTALL_REVISION`
-   constant — bump that string in `venv.ts` if you change the install recipe
+   constant -- bump that string in `venv.ts` if you change the install recipe
    (e.g. add another pip dependency) so existing user venvs get rebuilt.
 6. Run `npm run test:e2e` to confirm the new wheel actually works against the
    hello-world fixture.
 
 The managed venv installs **two** things: the bundled engine wheel and
 `debugpy` (from PyPI). `debugpy` is required for `vscode.debug.startDebugging`
-to attach — without it the session terminates silently with a cryptic error.
+to attach -- without it the session terminates silently with a cryptic error.
 The e2e suite asserts `import debugpy` succeeds in the venv as a regression
 guard; it soft-skips that check when PyPI is unreachable.
 
@@ -372,7 +416,7 @@ Uninstall when done:
 code --uninstall-extension fortisoar.fortisoar-connector
 ```
 
-`vsce` may warn about missing publisher metadata — fine for local installs;
+`vsce` may warn about missing publisher metadata -- fine for local installs;
 must be filled in before marketplace publishing.
 
 ## Packaging for the marketplace
@@ -390,13 +434,13 @@ When debugging a live extension:
 - **Secrets**: macOS Keychain Access → search `fortisoar:secret` (Windows: Credential Manager; Linux: `secret-tool search`). Keys are `fortisoar:secret:<connector>:<configName>:<field>`.
 - **Managed venv**: `~/Library/Application Support/Code/User/globalStorage/fortisoar.fortisoar-connector/fortisoar-venv/` (macOS path).
 - **Engine invocations**: every spawn echoes `$ python -m connectors.scripts.execute_operation …` to the FortiSOAR channel, with `--connector-data` redacted.
-- **Tree state**: `Developer: Toggle Developer Tools` → Console — the tree provider doesn't log, but `vscode.window.showInformationMessage` calls show in the host's notification stream.
+- **Tree state**: `Developer: Toggle Developer Tools` → Console -- the tree provider doesn't log, but `vscode.window.showInformationMessage` calls show in the host's notification stream.
 
 ## Known limitations / v1 gaps
 
 - tgz parity is structural (file set), not byte-identical against PyCharm output.
 - `local_data.json` schema diverges from the PyCharm plugin (simpler shape, single hardcoded `"default"` config name). Multi-config is v2.
-- No `onchange` field dynamics in the Configure form — fields render flat regardless of declared `onchange` blocks.
+- No `onchange` field dynamics in the Configure form -- fields render flat regardless of declared `onchange` blocks.
 - Integration runner not yet wired into CI; first local run downloads VSCode (~200MB) and `ms-python.python` (~50MB).
 - No `vsce` marketplace config wired yet (publisher/repo/icon/LICENSE missing).
 

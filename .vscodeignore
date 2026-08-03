@@ -17,3 +17,6 @@ DEV.md
 fortisoar-connector.vsix
 pnpm-lock.yaml
 esbuild.js
+scripts/**
+docs-contract.json
+.vscode-test/**
